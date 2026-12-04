@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎄 Calendario de Adviento de Ary</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;font-family:Georgia,serif;color:#fff;text-align:center;
+       background:linear-gradient(#0b2a1f,#14452f);padding:20px}
+  .pantalla{display:none;min-height:90vh;flex-direction:column;align-items:center;justify-content:center}
+  .pantalla.on{display:flex}
+  h1{font-size:2.4rem;margin:10px}
+  button{font-family:inherit;cursor:pointer}
+  .btn{padding:14px 40px;font-size:1.4rem;border:0;border-radius:30px;background:#c0392b;color:#fff;
+       box-shadow:0 4px 0 #7b241c;margin-top:20px}
+  .btn:hover{transform:scale(1.06)}
+  #grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;width:100%;max-width:560px}
+  .dia{aspect-ratio:1;border:3px solid #f4d03f;border-radius:12px;font:bold 1.5rem Georgia,serif;color:#fff;
+       display:flex;flex-direction:column;align-items:center;justify-content:center;transition:transform .2s}
+  .dia:hover{transform:scale(1.07)}
+  .rojo{background:#c0392b}.verde{background:#1e8449}
+  .bloq{background:#5d6d6e;border-color:#95a5a6;font-size:1.1rem}
+  .abierto{background:#f4d03f;color:#333}
+  .juego{position:relative}.juego::after{content:"🎮";position:absolute;top:2px;right:4px;font-size:.9rem}
+  #panel{margin-top:18px;font-size:.9rem}
+  #panel input[type=number]{width:55px}
+  .nieve{position:fixed;top:-20px;pointer-events:none;animation:cae linear infinite}
+  @keyframes cae{to{transform:translateY(110vh)}}
+  #vista{position:fixed;inset:0;background:#000b;display:none;align-items:flex-start;justify-content:center;
+         overflow:auto;padding:20px;z-index:5}
+  .caja{background:#fdf2e9;color:#333;border-radius:16px;padding:24px;width:100%;max-width:460px;margin:auto}
+  .caja h2{color:#c0392b;margin-top:0}
+  .gran{font-size:1.5rem}
+  .cerrar{background:#1e8449;color:#fff;border:0;border-radius:8px;padding:8px 22px;margin-top:14px}
+  .tab{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+  .carta{aspect-ratio:1;font-size:1.8rem;border:2px solid #c0392b;border-radius:10px;background:#fff}
+  .carta.ok{background:#abebc6}
+  #area{position:relative;height:260px;background:#d6eaf8;border-radius:12px;overflow:hidden;margin-top:8px}
+  .reg{position:absolute;font-size:2.4rem;cursor:pointer;user-select:none}
+  .gato{display:grid;grid-template-columns:repeat(3,80px);gap:6px;justify-content:center;margin:12px 0}
+  .gato button{height:80px;font-size:2rem;border-radius:10px;border:2px solid #1e8449;background:#fff}
+  .papel{position:relative;background:#fff9e6;border:4px double #e91e63;border-radius:12px;padding:16px;
+         font-family:"Brush Script MT","Segoe Script",cursive;overflow:hidden}
+  .papel h2{font-size:2rem;color:#e91e63;margin:4px}
+  .papel input,.papel textarea{width:100%;border:0;background:transparent;font:inherit;font-size:1.3rem;
+         color:#5d4037;outline:0;border-bottom:1px dashed #f48fb1;margin:6px 0}
+  .papel textarea{height:220px;resize:vertical;background:repeating-linear-gradient(transparent 0 31px,#f8bbd0 31px 32px);line-height:32px}
+  .flota{position:absolute;bottom:-20px;animation:sube linear infinite;opacity:.6;pointer-events:none}
+  @keyframes sube{to{transform:translateY(-480px)}}
+  .luz{animation:brilla 1.2s infinite alternate}
+  @keyframes brilla{from{opacity:.25}to{opacity:1}}
+</style>
+</head>
+<body>
+
+<section id="portada" class="pantalla on">
+  <h1>🎄 Calendario de Adviento de Ary :3 🎄</h1>
+  <button class="btn" onclick="ir('calendario')">Iniciar ✨</button>
+</section>
+
+<section id="calendario" class="pantalla">
+  <h1>🎁 Tus 25 regalos 🎁</h1>
+  <div id="cuenta"></div><br>
+  <div id="grid"></div>
+  <div id="panel">
+    <label><input type="checkbox" id="prueba"> Modo prueba: simular el día</label>
+    <input type="number" id="diaPrueba" min="0" max="25" value="25">
+    <button id="reiniciar">Reiniciar</button>
+  </div>
+  <button class="cerrar" onclick="ir('portada')">← Inicio</button>
+</section>
+
+<div id="vista"><div class="caja"><h2 id="vTitulo"></h2><div id="vCont"></div>
+  <button class="cerrar" onclick="cerrar()">Cerrar</button></div></div>
+
+
+<script>
+// ✏️ PERSONALIZA AQUÍ
+const MODO_PRUEBA = true;  // true = puedes abrir todos los días para probar. Ponlo en false al entregarlo.
+const CARTA_TEXTO = "";    // Texto inicial de la carta del día 19 (vacío = ella escribe)
+const RECOMPENSAS = [
+  "🍫 Un chocolate :3","🂡 un cupo para no molestarte :p","🧩Un lego",
+  "R0BL◘X Jugar roblox","ᯓ 💌Mensaje bonito x wsp :3","🎵 Cantar una cancion en duo :3",
+  "😱Mirar un vidio de miedo en llamada","🎲 Noche de juegos de mesa en R0BL◘X  ","🎁 Regalo sorpresa",
+  "🎮 Juego de memoria","📚 Leer un BL en llamada :p","📜Un poema :3","🎁 Un detalle sorpresa",
+  "🌟 Un deseo cumplido","🎮 Atrapa los regalos","🔮Adivinanzas en wsp","📢5 min hago lo que tu quieras :p",
+  "R0BL◘X de preaniversario :3","💍 Nuestra carta de aniversario","🎮 Tres en raya",
+  "🎨Hacer un competencia de dibujo","✨Noche de Brawl :p","🎤 Karaoke navideño",
+  "Hacer el baile que me digas :p","🎅 ¡Feliz Navidad, mi amor!"
+];
+
+const $ = id => document.getElementById(id);
+let abiertos = [], timers = [];
+const ls = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} };
+try { abiertos = JSON.parse(ls("adviento") || "[]"); } catch (e) {}
+
+function ir(p) { document.querySelectorAll(".pantalla").forEach(s => s.classList.toggle("on", s.id === p)); }
+
+function diaActual() {
+  if ($("prueba").checked) return Math.max(0, Math.min(25, +$("diaPrueba").value || 0));
+  const h = new Date();
+  return h.getMonth() < 11 ? 0 : Math.min(h.getDate(), 25);
+}
+
+function dibujar() {
+  const actual = diaActual(); $("grid").innerHTML = "";
+  for (let d = 1; d <= 25; d++) {
+    const b = document.createElement("button");
+    if (abiertos.includes(d)) { b.className = "dia abierto"; b.textContent = "🎁"; }
+    else if (d <= actual) { b.className = "dia " + (d % 2 ? "rojo" : "verde"); b.textContent = d; }
+    else { b.className = "dia bloq"; b.innerHTML = "🔒<small>" + d + "</small>"; }
+    if ([10, 15, 20].includes(d)) b.classList.add("juego");
+    b.onclick = () => abrir(d); $("grid").appendChild(b);
+  }
+  if ($("prueba").checked) { $("cuenta").textContent = "(Modo prueba: día " + actual + ")"; return; }
+  const h = new Date(), f = Math.ceil((new Date(h.getFullYear(), 11, 25) - new Date(h.getFullYear(), h.getMonth(), h.getDate())) / 864e5);
+  $("cuenta").textContent = f > 0 ? `Faltan ${f} días para Navidad` : f === 0 ? "🎅 ¡Hoy es Navidad! 🎅" : "¡Felices fiestas!";
+}
+
+function abrir(d) {
+  if (d > diaActual()) return mostrar("🔒 Todavía no", `<p class="gran">La casilla ${d} se abre el ${d} de diciembre. ¡Paciencia! 😉</p>`);
+  if (!abiertos.includes(d)) { abiertos.push(d); ls("adviento", JSON.stringify(abiertos)); }
+  vista(d); dibujar();
+}
+function mostrar(t, html) { timers.forEach(clearInterval); timers = []; $("vTitulo").textContent = t; $("vCont").innerHTML = html; $("vista").style.display = "flex"; }
+function vista(d) {
+  mostrar("🎁 Día " + d, "");
+  const juegos = { 10: memoria, 15: atrapa, 19: carta, 20: gato, 25: arbol };
+  if (juegos[d]) juegos[d]($("vCont"));
+  else $("vCont").innerHTML = `<p class="gran">${RECOMPENSAS[d - 1]}</p>`;
+}
+function cerrar() { timers.forEach(clearInterval); timers = []; $("vista").style.display = "none"; }
+
+// ───────── Día 10: Memoria ─────────
+function memoria(c) {
+  c.innerHTML = '<p>Encuentra las 6 parejas 🧠</p><div class="tab" id="mt"></div><p id="mi"></p><button class="cerrar" onclick="vista(10)">Jugar otra vez</button>';
+  let sel = [], pares = 0, bloq = false;
+  [..."🎅🎄⭐🔔🦌🍪", ..."🎅🎄⭐🔔🦌🍪"].sort(() => Math.random() - .5).forEach(e => {
+    const b = document.createElement("button"); b.className = "carta"; b.textContent = "❓"; b.dataset.e = e;
+    b.onclick = () => {
+      if (bloq || b.classList.contains("ok") || sel.includes(b)) return;
+      b.textContent = e; sel.push(b);
+      if (sel.length < 2) return;
+      bloq = true; const [x, y] = sel;
+      if (x.dataset.e === y.dataset.e) {
+        x.classList.add("ok"); y.classList.add("ok"); sel = []; bloq = false;
+        if (++pares === 6) $("mi").textContent = "🎉 ¡Ganaste!";
+      } else setTimeout(() => { x.textContent = y.textContent = "❓"; sel = []; bloq = false; }, 800);
+    };
+    $("mt").appendChild(b);
+  });
+}
+
+// ───────── Día 15: Atrapa los regalos ─────────
+function atrapa(c) {
+  let p = 0, t = 20;
+  c.innerHTML = '<p>Toca los 🎁 (¡evita las 💣!)<br>Puntos: <b id="ap">0</b> · Tiempo: <b id="at">20</b></p><div id="area"></div>';
+  const mover = () => {
+    const s = document.createElement("span"), bomba = Math.random() < .25;
+    s.className = "reg"; s.textContent = bomba ? "💣" : "🎁";
+    s.style.left = Math.random() * 80 + "%"; s.style.top = Math.random() * 75 + "%";
+    s.onclick = () => { p += bomba ? -2 : 1; $("ap").textContent = p; mover(); };
+    $("area").innerHTML = ""; $("area").appendChild(s);
+  };
+  mover();
+  timers.push(setInterval(mover, 900), setInterval(() => {
+    $("at").textContent = --t;
+    if (t <= 0) {
+      timers.forEach(clearInterval); timers = [];
+      $("area").innerHTML = `<p class="gran" style="padding-top:70px">🎉 Puntos finales: ${p}</p><button class="cerrar" onclick="vista(15)">Jugar otra vez</button>`;
+    }
+  }, 1000));
+}
+
+// ───────── Día 19: Carta de aniversario ─────────
+function carta(c) {
+  c.innerHTML = `<div class="papel"><div style="font-size:1.5rem">💖 💕 💖 💕 💖</div>
+    <h2>Feliz Aniversario</h2>
+    <input id="cPara" placeholder="Para: mi amor ❤️">
+    <textarea id="cTxt" placeholder="Holaa mor >:3, gracias por hacer cada día mas feliz, por seguir dandome lo mejor de ti y siempre demostrandome lo grandiosa que eres mor :3. NO OLVIDES QUE ERES MUY GRANDIOSA MOR :3. FELICES 1 AÑO Y 8 MESES MOR. TE AMO MUCHO ARY :3. Espero que te esten gustando las sorpresas, MUAK :3"></textarea>
+    <input id="cDe" placeholder="Con amor, ...">
+    <div style="font-size:1.5rem">🌹 ✨ 🌹 ✨ 🌹</div></div>
+    <p id="cOk" style="min-height:1.2em">Se guarda sola mientras escribes 💕</p>`;
+  $("cPara").value = ls("cPara") || ""; $("cDe").value = ls("cDe") || "";
+  $("cTxt").value = ls("cTxt") || CARTA_TEXTO;
+  [["cPara"], ["cTxt"], ["cDe"]].forEach(([id]) => $(id).oninput = () => { ls(id, $(id).value); $("cOk").textContent = "¡Guardada! 💕"; });
+  const papel = c.querySelector(".papel");
+  for (let i = 0; i < 12; i++) {
+    const h = document.createElement("span"); h.className = "flota"; h.textContent = "💗";
+    h.style.left = Math.random() * 95 + "%"; h.style.fontSize = 12 + Math.random() * 16 + "px";
+    h.style.animationDuration = 5 + Math.random() * 6 + "s"; h.style.animationDelay = -Math.random() * 8 + "s";
+    papel.appendChild(h);
+  }
+}
+
+// ───────── Día 20: Tres en raya ─────────
+function gato(c) {
+  c.innerHTML = '<p id="gi">Tú eres ❌, yo soy ⭕. ¡Tu turno!</p><div class="gato" id="gt"></div><button class="cerrar" onclick="vista(20)">Jugar otra vez</button>';
+  const t = Array(9).fill(""), L = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+  let fin = false;
+  const gana = j => L.some(l => l.every(i => t[i] === j));
+  const msg = s => { fin = true; $("gi").textContent = s; };
+  const buscar = (j, libre) => libre.find(k => { t[k] = j; const w = gana(j); t[k] = ""; return w; });
+  const pintar = () => {
+    $("gt").innerHTML = "";
+    t.forEach((v, i) => { const b = document.createElement("button"); b.textContent = v; b.onclick = () => jugar(i); $("gt").appendChild(b); });
+  };
+  const jugar = i => {
+    if (fin || t[i]) return;
+    t[i] = "❌";
+    if (gana("❌")) msg("🎉 ¡Ganaste!");
+    else if (!t.includes("")) msg("🤝 Empate");
+    else {
+      const libre = t.map((v, k) => v ? null : k).filter(k => k !== null);
+      const m = buscar("⭕", libre) ?? buscar("❌", libre) ?? (t[4] ? null : 4) ?? libre[Math.floor(Math.random() * libre.length)];
+      t[m] = "⭕";
+      if (gana("⭕")) msg("😈 ¡Gané yo!"); else if (!t.includes("")) msg("🤝 Empate");
+    }
+    pintar();
+  };
+  pintar();
+}
+
+// ───────── Día 25: Arbolito con la pareja ─────────
+function arbol(c) {
+  const luces = [[185,110,"#e74c3c"],[215,125,"#f4d03f"],[170,170,"#3498db"],[230,180,"#e74c3c"],
+                 [150,235,"#f4d03f"],[200,215,"#e91e63"],[250,240,"#3498db"],[175,255,"#e74c3c"],[225,260,"#f4d03f"]]
+    .map(([x, y, col], i) => `<circle class="luz" style="animation-delay:${i * .25}s" cx="${x}" cy="${y}" r="6" fill="${col}"/>`).join("");
+  c.innerHTML = `<svg viewBox="0 0 400 400" style="width:100%;background:#0b2a4a;border-radius:12px">
+    <ellipse cx="200" cy="385" rx="190" ry="22" fill="#fff"/>
+    <polygon points="200,45 150,140 250,140" fill="#1e8449"/>
+    <polygon points="200,95 135,200 265,200" fill="#239b56"/>
+    <polygon points="200,150 120,280 280,280" fill="#1e8449"/>
+    <rect x="188" y="280" width="24" height="45" fill="#6e4b2a"/>
+    <polygon points="200,25 205,40 220,40 208,49 213,64 200,55 187,64 192,49 180,40 195,40" fill="#f4d03f"/>
+    ${luces}
+    <rect x="150" y="345" width="30" height="28" fill="#c0392b"/><rect x="215" y="350" width="34" height="23" fill="#f4d03f"/>
+    <g>
+      <circle cx="95" cy="282" r="18" fill="#5d4037"/><rect x="77" y="282" width="9" height="42" rx="4" fill="#5d4037"/><rect x="104" y="282" width="9" height="42" rx="4" fill="#5d4037"/>
+      <circle cx="95" cy="286" r="14" fill="#f5cba7"/><circle cx="90" cy="285" r="2" fill="#333"/><circle cx="100" cy="285" r="2" fill="#333"/>
+      <path d="M89 292 Q95 298 101 292" stroke="#c0392b" stroke-width="2" fill="none"/>
+      <polygon points="95,300 68,368 122,368" fill="#e91e63"/>
+      <rect x="86" y="368" width="6" height="14" fill="#f5cba7"/><rect x="99" y="368" width="6" height="14" fill="#f5cba7"/>
+      <line x1="80" y1="315" x2="60" y2="340" stroke="#f5cba7" stroke-width="5"/><line x1="110" y1="315" x2="135" y2="330" stroke="#f5cba7" stroke-width="5"/></g>
+    <g>
+      <path d="M287 203 Q305 188 323 203 L323 210 L287 210Z" fill="#3e2723"/>
+      <circle cx="305" cy="217" r="16" fill="#f5cba7"/>
+      <circle cx="298" cy="217" r="6.5" fill="none" stroke="#222" stroke-width="2"/><circle cx="312" cy="217" r="6.5" fill="none" stroke="#222" stroke-width="2"/><line x1="304" y1="217" x2="306" y2="217" stroke="#222" stroke-width="2"/>
+      <circle cx="298" cy="217" r="1.8" fill="#222"/><circle cx="312" cy="217" r="1.8" fill="#222"/>
+      <path d="M298 226 Q305 232 312 226" stroke="#c0392b" stroke-width="2" fill="none"/>
+      <rect x="288" y="234" width="34" height="80" rx="9" fill="#2e86c1"/>
+      <rect x="291" y="314" width="12" height="62" fill="#34495e"/><rect x="307" y="314" width="12" height="62" fill="#34495e"/>
+      <line x1="290" y1="245" x2="270" y2="300" stroke="#2e86c1" stroke-width="8"/><line x1="320" y1="245" x2="338" y2="285" stroke="#2e86c1" stroke-width="8"/></g>
+    <text x="200" y="16" text-anchor="middle" fill="#fff" font-size="14">❤️ Feliz Navidad ❤️</text></svg>
+    <p class="gran">${RECOMPENSAS[24]}</p>`;
+}
+
+// ───────── Inicio ─────────
+$("prueba").checked = MODO_PRUEBA;
+$("panel").style.display = MODO_PRUEBA ? "" : "none";
+$("prueba").onchange = $("diaPrueba").oninput = dibujar;
+$("reiniciar").onclick = () => { if (confirm("¿Volver a cerrar todas las casillas?")) { abiertos = []; ls("adviento", "[]"); dibujar(); } };
+for (let i = 0; i < 30; i++) {
+  const n = document.createElement("div"); n.className = "nieve"; n.textContent = "❄";
+  n.style.left = Math.random() * 100 + "vw"; n.style.fontSize = 10 + Math.random() * 14 + "px";
+  n.style.animationDuration = 6 + Math.random() * 8 + "s"; n.style.animationDelay = -Math.random() * 10 + "s";
+  document.body.appendChild(n);
+}
+dibujar(); setInterval(dibujar, 60000);
+</script>
+</body>
+</html>
